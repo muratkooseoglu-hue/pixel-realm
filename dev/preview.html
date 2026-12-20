@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pixel Realm — Geliştirici Önizlemesi</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1218;
+      --card: #111d27;
+      --line: rgba(125, 211, 252, 0.16);
+      --text: #dce9f2;
+      --muted: #8ba3b6;
+      --accent: #7dd3fc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 32px 24px 64px;
+      background: radial-gradient(1200px 600px at 20% -10%, #16283a, var(--bg));
+      color: var(--text);
+      font: 14px/1.55 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+    }
+    main { max-width: 980px; margin: 0 auto; }
+    h1 { font-size: 22px; letter-spacing: 0.5px; margin: 0 0 4px; }
+    h1 span { color: var(--accent); }
+    .sub { color: var(--muted); margin: 0 0 28px; }
+    h2 { font-size: 13px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--muted); margin: 32px 0 12px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+    a.card {
+      display: block;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--card);
+      color: inherit;
+      text-decoration: none;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+    a.card:hover { border-color: rgba(125, 211, 252, 0.55); transform: translateY(-1px); }
+    a.card b { display: block; font-size: 14px; }
+    a.card small { color: var(--muted); }
+    .tag { display: inline-block; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); }
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--card);
+      padding: 16px 18px;
+    }
+    ul { margin: 8px 0 0; padding-left: 18px; color: var(--muted); }
+    li { margin: 4px 0; }
+    code { color: #fde68a; font-size: 12.5px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+    .row a {
+      padding: 8px 12px; border-radius: 8px; text-decoration: none;
+      border: 1px solid var(--line); color: var(--text); background: #0f1a23;
+    }
+    .row a.primary { border-color: rgba(125, 211, 252, 0.6); color: var(--accent); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>PIXEL<span>REALM</span> · geliştirici önizlemesi</h1>
+    <p class="sub">Sahneye doğrudan atlamak, tohumu sabitlemek ve ölçüm panelini açmak için hazır bağlantılar.</p>
+
+    <div class="row">
+      <a class="primary" href="../index.html?debug=1">Oyunu debug modunda aç</a>
+      <a href="../index.html?debug=1&seed=1234">Tohum 1234</a>
+      <a href="../index.html?debug=1&seed=1234&scene=forest">Tohum + Orman</a>
+    </div>
+    <p class="sub" style="margin-top:10px">Test hesabı: <code>gm</code> / <code>gm1234</code> · GM paneli <code>H</code> · debug paneli <code>F3</code></p>
+
+    <h2>Sahneler</h2>
+    <div class="grid">
+      <a class="card" href="../index.html?debug=1&seed=1234&scene=town">
+        <span class="tag">Güvenli</span><b>Güvenli Kasaba</b><small>Pazar, demirci, dinlenme</small>
+      </a>
+      <a class="card" href="../index.html?debug=1&seed=1234&scene=forest">
+        <span class="tag">Sv 1-7</span><b>Fısıldayan Orman</b><small>İlk av sahası, Koru Lordu</small>
+      </a>
+      <a class="card" href="../index.html?debug=1&seed=1234&scene=ruins">
+        <span class="tag">Sv 7-14</span><b>Lanetli Harabeler</b><small>İskeletler, hayaletler</small>
+      </a>
+      <a class="card" href="../index.html?debug=1&seed=1234&scene=ash">
+        <span class="tag">Sv 14-24</span><b>Kül Ovaları</b><small>Kül tazıları, lav büyücüleri</small>
+      </a>
+      <a class="card" href="../index.html?debug=1&seed=1234&scene=frost">
+        <span class="tag">Sv 24-38</span><b>Donmuş Yarık</b><small>Yıpratan derin bölge</small>
+      </a>
+      <a class="card" href="../index.html?debug=1&seed=1234&scene=sanctum">
+        <span class="tag">Sv 38-60</span><b>Kadim Alan</b><small>Günlük arena</small>
+      </a>
+      <a class="card" href="../index.html?debug=1&seed=1234&scene=krypt">
+        <span class="tag">Zindan</span><b>Kript</b><small>3 kat, dalga dalga ölüler</small>
+      </a>
+    </div>
+
+    <h2>Kontrol listesi</h2>
+    <div class="panel">
+      <ul>
+        <li>Konsolda hata yok, <code>FPS</code> 55 üstünde kalıyor.</li>
+        <li>Kamera yumuşak takip ediyor; ekran kenarında titreme yok.</li>
+        <li>Kritik vuruşta kısa donma ve sarsıntı hissediliyor, normalde abartı yok.</li>
+        <li>Shift atılması 2.4 sn bekleme gösteriyor ve hasarı sıyırıyor.</li>
+        <li>Gece (saat 20:00 sonrası) ışık havuzları ve fener görünüyor.</li>
+        <li>Görev işareti doğru yeri gösteriyor; başka sahnedeyse kapıyı işaret ediyor.</li>
+        <li>İsim etiketi kaskı kapatmıyor, unvan amblemi katmana göre değişiyor.</li>
+        <li>+6 ve üzeri ekipmanda aura, +10'da altın kenar görünüyor.</li>
+        <li>Aynı <code>seed</code> ile iki kez açıldığında spawn ve ganimet dizisi aynı.</li>
+      </ul>
+    </div>
+
+    <h2>Dosyalar</h2>
+    <div class="panel">
+      <ul>
+        <li><code>AGENTS.md</code> — çalışma kuralları, dokunulmazlar, doğrulama adımları.</li>
+        <li><code>docs/GDD.md</code> — tasarım dokümanı.</li>
+        <li><code>docs/ART.md</code> — sanat yönü ve palet.</li>
+        <li><code>docs/BALANCE.md</code> — formüller ve ayar düğmeleri.</li>
+      </ul>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "pixel-realm",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tarayıcıda çalışan 2D MMORPG (HTML5 Canvas + Vanilla JS)",
+  "scripts": {
+    "start": "node serve.mjs"
+  }
+}

@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pixel Realm — 2D MMORPG</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles-extras.css" />
+</head>
+<body>
+  <canvas id="game" aria-label="Oyun dünyası" role="application" tabindex="0"></canvas>
+
+  <div id="hud">
+    <div id="sr-alerts" class="sr-only" role="status" aria-live="polite"></div>
+    <header id="topbar">
+      <div class="char-badge">
+        <div id="char-avatar" class="avatar"></div>
+        <div class="char-meta">
+          <div class="char-line">
+            <span id="char-name">Gezgin</span>
+            <span id="char-clan" class="tag clan-tag hidden">[KLN]</span>
+            <span id="char-class" class="tag">Savaşçı</span>
+            <span id="char-level" class="lvl" aria-live="polite">Sv 1</span>
+            <span id="account-name" class="tag account-tag" title="Hesap">Misafir</span>
+            <span id="zone-banner" class="zone-banner" aria-live="polite"></span>
+          </div>
+          <div class="bar hp" id="hp-bar" role="progressbar" aria-label="Sağlık" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div id="hp-fill" class="fill"></div><span id="hp-text" class="bar-text">100 / 100</span></div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="stat-chip">
+          <span class="label">Mana</span>
+          <div class="bar mana mini" id="mana-bar" role="progressbar" aria-label="Mana" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div id="mana-fill" class="fill"></div></div>
+          <span id="mana-text">40</span>
+        </div>
+        <div class="stat-chip gold" title="Altın" aria-live="polite"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.2"/><path d="M12 8.2v7.6M9.6 10.3h4a1.7 1.7 0 0 1 0 3.4h-4"/></svg> <span id="gold-text">0</span></div>
+        <div class="stat-chip potion" title="İksir (R)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3h4M10.5 3v3.2L7.4 13a4.6 4.6 0 0 0 4.1 6.7h1a4.6 4.6 0 0 0 4.1-6.7l-3.1-6.8V3"/><path d="M8.2 14.6h7.6"/></svg> <span id="potion-text">0</span></div>
+        <div class="stat-chip clock" title="Dünya saati"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.6V12l3.2 2"/></svg> <span id="clock-text">08:30</span></div>
+        <div class="stat-chip streak hidden" id="streak-chip" title="Seri"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3c1 3.4-1.6 4.4-1.6 6.6 0 1.2.8 2 1.6 2 1 0 1.7-.9 1.7-2 1.4 1.4 2.3 3 2.3 4.7A6 6 0 0 1 6 14.3C6 9.6 10 7.4 12 3Z"/></svg> <span id="streak-text">0</span></div>
+        <div class="stat-chip danger hidden" id="danger-chip" title="Bölge tehlikesi"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 2.8 20h18.4L12 4Z"/><path d="M12 10v4.4M12 17.4v.2"/></svg> <span id="danger-text">—</span></div>
+        <div class="stat-chip hidden" id="revamp-chip" title="Hava ve dinlenme"><span id="revamp-icon">✦</span> <span id="revamp-text">—</span></div>
+        <button class="icon-btn" id="btn-journal" title="Günlük (J)" aria-label="Günlük"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg></button>
+        <button class="icon-btn" id="btn-dungeon" title="Zindan (Z)" aria-label="Zindan"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V9a8 8 0 0 1 16 0v11"/><path d="M9 20v-6a3 3 0 0 1 6 0v6"/><path d="M2 20h20"/></svg></button>
+        <button class="icon-btn" id="btn-travel" title="Yol Taşları (T)" aria-label="Yol taşları"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8l-1.6-5H9.6L8 21Z"/><path d="M12 3l3.6 4.6L12 13 8.4 7.6 12 3Z"/></svg></button>
+        <button class="icon-btn" id="btn-contracts" title="Sözleşmeler (C)" aria-label="Sözleşmeler"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6V3Z"/><path d="M14 3v5h5"/><path d="M9 12h7M9 16h5"/></svg></button>
+        <button class="icon-btn" id="btn-hunt" title="Av Günlüğü (B)" aria-label="Av günlüğü"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 20 4"/><path d="M15 4h5v5"/><path d="M4 8v12h12"/><circle cx="9" cy="15" r="2"/></svg></button>
+        <button class="icon-btn" id="btn-skills" title="Yetenekler (K)" aria-label="Yetenekler"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6.1.8-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.4l6.1-.8L12 3Z"/></svg></button>
+        <button class="icon-btn" id="btn-sound" title="Ses" aria-label="Ses"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.2L12 5.5v13L7.2 14.5H4v-5Z"/><path d="M16 9.2a4 4 0 0 1 0 5.6M18.6 6.6a7.6 7.6 0 0 1 0 10.8"/></svg></button>
+        <button class="icon-btn" id="btn-gfx" title="Grafik modu: piksel / klasik" aria-label="Grafik modu"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button>
+        <button class="icon-btn hidden" id="btn-gm" title="GM Paneli (H)" aria-label="GM paneli"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l4 3 5-6 5 6 4-3-2 10H5L3 8Z"/><path d="M6 21h12"/></svg></button>
+        <button class="icon-btn" id="btn-stats" title="Statlar (V)" aria-label="Statlar"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></button>
+        <button class="icon-btn" id="btn-inventory" title="Envanter (I)" aria-label="Envanter"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.4 12H6.4L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="tb-label">Çanta</span></button>
+        <button class="icon-btn menu-btn" id="btn-menu" title="Menü — tüm paneller ve ayarlar" aria-label="Menü" aria-expanded="false">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          <span>Menü</span>
+        </button>
+        <div id="hud-menu" class="hud-menu hidden" aria-label="Oyun menüsü">
+          <div class="hm-groups"></div>
+          <button class="icon-btn" id="btn-collection" title="İlerleme — kodeks, haftalık, kutsama, ustalık" aria-label="İlerleme">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h6v16H5zM13 4h6v16h-6z"/><path d="M7 8h2M7 12h2M15 8h2M15 12h2"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-settings" title="Ayarlar ve erişilebilirlik" aria-label="Ayarlar">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-map" title="Dünya Haritası (M)" aria-label="Dünya haritası"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20V6.5Z"/><path d="M9 4v13.5M15 6.5V20"/></svg></button>
+          <button class="icon-btn hm-item help-item" id="btn-help" type="button">
+            <span class="hm-icon"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.4"/><path d="M9.4 9.2a2.7 2.7 0 0 1 5.2.8c0 1.7-2.6 2.1-2.6 3.6"/><path d="M12 17.4v.2"/></svg></span>
+            <span class="hm-text">Kontroller ve yardım</span>
+            <kbd class="hm-key">?</kbd>
+          </button>
+        </div>
+        <button class="icon-btn" id="btn-market" title="Pazar (P)" aria-label="Pazar"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16l-1.2 11H5.2L4 9Z"/><path d="M4 9l2-5h12l2 5M9 9v11M15 9v11"/></svg><span class="tb-label">Pazar</span></button>
+        <button class="icon-btn" id="btn-friends" title="Arkadaşlar (Y)" aria-label="Arkadaşlar"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="8" r="3"/><path d="M2.8 19a5.7 5.7 0 0 1 11.4 0"/><path d="M16 5.2a3 3 0 0 1 0 5.6M21.2 19a5.2 5.2 0 0 0-3.4-4.6"/></svg><span class="tb-label">Arkadaşlar</span></button>
+        <button class="icon-btn" id="btn-clan" title="Klan (L)" aria-label="Klan"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8-7 10-4-2-7-5.4-7-10V6l7-3Z"/><path d="M9 12l2.2 2.2L15.4 10"/></svg><span class="tb-label">Klan</span></button>
+        <button class="icon-btn" id="btn-party" title="Grup (G)" aria-label="Grup"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 4.6a3.2 3.2 0 0 1 0 6.2M18 20a5.4 5.4 0 0 0-2.4-4.5"/></svg><span class="tb-label">Grup</span></button>
+        <button class="icon-btn" id="btn-forge" title="Demirci (F)" aria-label="Demirci"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h11a5 5 0 0 1 5 3l2 1v3h-6l-1 3H8l-1-3H3V9Z"/><path d="M8 20h8"/></svg></button>
+        <button class="icon-btn" id="btn-save" title="Şimdi kaydet" aria-label="Kaydet"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v15H5V3Z"/><path d="M8 3v6h7V3M8 21v-7h8v7"/></svg></button>
+        <button class="icon-btn" id="btn-logout" title="Hesaptan çık" aria-label="Çıkış"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h4v16h-4"/><path d="M10 8l4 4-4 4M14 12H3"/></svg></button>
+        <button class="icon-btn danger" id="btn-reset" title="Karakteri sıfırla" aria-label="Sıfırla"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.7-6"/><path d="M4 4v5h5"/></svg></button>
+      </div>
+    </header>
+
+    <section id="world-boss-alert" class="world-boss-alert hidden" aria-live="polite" aria-label="Dünya bossu duyurusu">
+      <span class="wba-sigil">☠</span>
+      <div class="wba-copy">
+        <b id="wba-title">Dünya Bossu yaklaşıyor</b>
+        <span id="wba-sub">Kıyamet Arenası · Kıyamet Kapısı açık</span>
+      </div>
+      <span id="wba-time" class="wba-time">10:00</span>
+    </section>
+
+    <section id="world-boss-panel" class="world-boss-panel hidden" aria-label="Dünya bossu hasar tablosu">
+      <div class="wb-head">
+        <span class="wb-mark">☠</span>
+        <div class="wb-title">
+          <b id="wb-name">Dünya Bossu</b>
+          <span id="wb-state"></span>
+        </div>
+        <span id="wb-timer" class="wb-timer">15:00</span>
+      </div>
+      <div class="wb-hp"><div id="wb-hp-fill"></div><span id="wb-hp-text"></span></div>
+      <div id="wb-meta" class="wb-meta"></div>
+      <ol id="wb-board" class="wb-board"></ol>
+      <p id="wb-note" class="wb-note"></p>
+    </section>
+
+    <div id="target-frame" class="target-frame hidden">
+      <div class="tf-name"><span id="tf-name">Yaratık</span> <span id="tf-level" class="lvl">Sv 1</span></div>
+      <div class="bar hp slim"><div id="tf-hp" class="fill"></div></div>
+    </div>
+
+    <div id="status-row" class="status-row"></div>
+
+
+    <div id="quest-tracker" class="quest-tracker hidden">
+      <div class="qt-head">
+        <span class="qt-icon">🎯</span>
+        <span id="quest-title" class="qt-title">İlk Kan</span>
+        <span id="quest-progress" class="qt-count"></span>
+      </div>
+      <div id="quest-desc" class="qt-desc">Orman'da 3 yaratık avla.</div>
+      <div class="qt-bar"><div id="quest-fill"></div></div>
+    </div>
+
+    <div id="guide-tracker" class="guide-tracker hidden">
+      <div class="gt-head">
+        <span class="gt-icon">🧭</span>
+        <span id="guide-title" class="gt-title">Avlanmaya başla</span>
+        <span id="guide-count" class="gt-count"></span>
+        <button id="guide-skip" class="gt-skip" title="Rehberi gizle" aria-label="Rehberi gizle">×</button>
+      </div>
+      <div id="guide-desc" class="gt-desc"></div>
+      <div class="gt-bar"><div id="guide-fill"></div></div>
+    </div>
+
+    <section id="party-frame" class="party-frame hidden">
+      <div class="pf-head"><span>Grup</span><span id="party-count">1/4</span></div>
+      <div id="party-members-mini"></div>
+    </section>
+
+    <section id="chat-panel" class="chat-panel">
+      <div class="chat-head">
+        <span class="dot"></span> Küresel Sohbet
+        <span class="chat-hint">Tüm dünya</span>
+      </div>
+      <div id="chat-log" class="chat-log" aria-live="polite"></div>
+      <form id="chat-form" class="chat-form" autocomplete="off">
+        <input id="chat-input" maxlength="90" placeholder="Sohbete yaz..." />
+        <button type="submit" class="chat-send" title="Gönder">↵</button>
+      </form>
+    </section>
+
+    <div id="combo-chip" class="combo-chip hidden">
+      <span id="combo-mult" class="combo-mult">x1.0</span>
+      <span class="combo-label">Kombo</span>
+      <span id="combo-step" class="combo-step">Düz Kesik</span>
+      <span id="combo-pips" class="combo-pips" aria-hidden="true"></span>
+    </div>
+
+    <div id="ability-bar" class="ability-bar"></div>
+
+
+    <canvas id="minimap" width="200" height="140" class="minimap" title="Dünya haritası (M)"></canvas>
+
+    <div id="xp-strip" class="xp-strip" role="progressbar" aria-label="Deneyim">
+      <div id="xp-fill" class="xp-fill"></div>
+      <span id="xp-text" class="xp-text">0 / 100 XP</span>
+    </div>
+
+    <div id="toasts" class="toasts"></div>
+
+    <section id="inventory-panel" class="panel hidden">
+      <div class="panel-head">
+        <h2>Envanter</h2>
+        <button class="close" data-close="inventory-panel" aria-label="Kapat">×</button>
+      </div>
+      <div class="panel-body inventory-body">
+        <div class="equip-column">
+          <h3>Kuşanılan</h3>
+          <div class="equip-grid">
+            <div class="equip-slot" data-slot="weapon"><span class="slot-name">Silah</span><div class="slot-content"></div></div>
+            <div class="equip-slot" data-slot="armor"><span class="slot-name">Zırh</span><div class="slot-content"></div></div>
+            <div class="equip-slot" data-slot="helm"><span class="slot-name">Kask</span><div class="slot-content"></div></div>
+            <div class="equip-slot" data-slot="gloves"><span class="slot-name">Eldiven</span><div class="slot-content"></div></div>
+            <div class="equip-slot" data-slot="boots"><span class="slot-name">Bot</span><div class="slot-content"></div></div>
+            <div class="equip-slot" data-slot="belt"><span class="slot-name">Kemer</span><div class="slot-content"></div></div>
+            <div class="equip-slot" data-slot="ring"><span class="slot-name">Yüzük</span><div class="slot-content"></div></div>
+            <div class="equip-slot" data-slot="amulet"><span class="slot-name">Kolye</span><div class="slot-content"></div></div>
+          </div>
+          <h3>Karakter</h3>
+          <div id="char-panel-stats" class="stat-list"></div>
+        </div>
+        <div class="bag-column">
+          <h3>Çanta <span id="bag-count" class="muted">0 / 30</span></h3>
+          <div id="bag-grid" class="bag-grid"></div>
+          <p class="micro-hint">Kuşanmak için eşyaya tıkla. Karşılaştırma için üzerine gel.</p>
+        </div>
+      </div>
+    </section>
+
+    <div id="market-modal" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16l-1.2 11H5.2L4 9Z"/><path d="M4 9l2-5h12l2 5M9 9v11M15 9v11"/></svg> Pazar Yeri</h2>
+          <div class="tabs" id="market-tabs">
+            <button data-mtab="buy" class="active">Satın Al</button>
+            <button data-mtab="sell">Sat</button>
+            <button data-mtab="mine">İlanlarım</button>
+          </div>
+          <button class="close" data-close="market-modal" aria-label="Kapat">×</button>
+        </div>
+        <div class="modal-body">
+          <div id="market-buy" class="mtab">
+            <div class="filters">
+              <input id="market-search" placeholder="Eşya ara..." />
+              <select id="filter-rarity">
+                <option value="">Tüm nadirlikler</option>
+              </select>
+              <select id="filter-class">
+                <option value="">Tüm sınıflar</option>
+              </select>
+              <select id="filter-slot">
+                <option value="">Tüm türler</option>
+              </select>
+              <select id="filter-sort">
+                <option value="new">En yeni</option>
+                <option value="price-asc">Fiyat ↑</option>
+                <option value="price-desc">Fiyat ↓</option>
+                <option value="level">Seviye ↓</option>
+              </select>
+              <label class="filter-toggle" title="Yalnızca seviyenin yetiştiği eşyaları göster">
+                <input id="filter-equip" type="checkbox" />
+                Kuşanabilir
+              </label>
+            </div>
+            <div id="market-list" class="market-list"></div>
+          </div>
+
+          <div id="market-sell" class="mtab hidden">
+            <p class="micro-hint">Çantandan bir eşya seç, fiyat belirle ve pazara koy.</p>
+            <div class="sell-layout">
+              <div id="sell-grid" class="bag-grid"></div>
+              <div class="sell-form">
+                <div id="sell-selected" class="sell-selected muted">Eşya seçilmedi</div>
+                <label class="price-field">Fiyat (altın)
+                  <input id="sell-price" type="number" min="1" step="1" value="100" />
+                </label>
+                <div class="hint" id="sell-hint">Önerilen: —</div>
+                <button id="btn-list-item" class="btn primary" disabled>Pazara Koy</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="market-mine" class="mtab hidden">
+            <div id="my-listings" class="market-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="forge-modal" class="modal hidden">
+      <div class="modal-card forge-card">
+        <div class="modal-head">
+          <h2><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h11a5 5 0 0 1 5 3l2 1v3h-6l-1 3H8l-1-3H3V9Z"/><path d="M8 20h8"/></svg> Demirci Oğuz</h2>
+          <div id="forge-materials" class="forge-materials"></div>
+          <button class="close" data-close="forge-modal" aria-label="Kapat">×</button>
+        </div>
+                <div class="forge-tabs tabs" id="forge-tabs">
+          <button type="button" data-forge-tab="upgrade" class="active">+ Basım</button>
+          <button type="button" data-forge-tab="enchant">Efsunlama</button>
+          <button type="button" data-forge-tab="gems">Taş &amp; Yuva</button>
+          <button type="button" data-forge-tab="evolve">Evrim</button>
+        </div>
+        <div class="modal-body forge-body">
+          <div class="forge-items-col">
+            <h3>Geliştirilecek Eşya</h3>
+            <div id="forge-items" class="bag-grid forge-grid"></div>
+            <p class="micro-hint">+ basımı güç katar ama başarısız deneme eşyayı kırar. Güvenli Basım veya Örs Mührü eşyayı korur. +10'dan sonra Evrim Kristali ile evrimleştir.</p>
+          </div>
+          <div class="forge-detail-col">
+            <div id="forge-selected" class="forge-selected muted">Bir eşya seç</div>
+            <div id="forge-stats" class="forge-stats"></div>
+            <div id="forge-sockets" class="forge-sockets"></div>
+            <div id="forge-enchants" class="forge-enchants"></div>
+            <div id="forge-tab-info" class="forge-tab-info"></div>
+            <div class="forge-actions">
+              <label class="forge-toggle" id="forge-safe-wrap">
+                <input type="checkbox" id="forge-safe" />
+                <span>Güvenli Basım <small>+%60 altın · +1 cevher · başarı −12 · eşya kırılmaz</small></span>
+              </label>
+              <label class="forge-toggle" id="forge-ward-wrap">
+                <input type="checkbox" id="forge-ward" checked />
+                <span>Örs Mührü kullan <small>0 adet</small></span>
+              </label>
+              <button id="btn-upgrade" class="btn primary">+ Bas</button>
+              <button id="btn-enchant" class="btn">Efsunla</button>
+              <button id="btn-reroll" class="btn">Yeniden Efsunla</button>
+              <button id="btn-evolve" class="btn">Evrimleştir</button>
+              <button id="btn-melt" class="btn melt">Erit</button>
+              <button id="btn-melt-junk" class="btn melt" title="Çantadaki basılmamış sıradan ve sıradışı eşyaları öze çevirir">Sıradanları Erit</button>
+            </div>
+            <div id="forge-gems" class="forge-gems"></div>
+            <div id="forge-hint" class="micro-hint"></div>
+            <div class="forge-shop">
+              <button id="btn-buy-forge" class="btn small">Demir Cevheri Al (200 <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.2"/><path d="M12 8.2v7.6M9.6 10.3h4a1.7 1.7 0 0 1 0 3.4h-4"/></svg>)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="party-modal" class="modal hidden">
+      <div class="modal-card party-card">
+        <div class="modal-head">
+          <h2><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 4.6a3.2 3.2 0 0 1 0 6.2M18 20a5.4 5.4 0 0 0-2.4-4.5"/></svg> Grup</h2>
+          <button class="close" data-close="party-modal" aria-label="Kapat">×</button>
+        </div>
+        <div class="modal-body party-body">
+          <section class="party-section">
+            <h3>Grubun <span id="party-size">1/4</span> <span id="party-bonus" class="party-bonus"></span></h3>
+            <div id="party-list"></div>
+            <div class="party-foot"><button type="button" class="btn small ghost" id="btn-party-disband">Grubu dağıt</button></div>
+          </section>
+          <section class="party-section">
+            <h3>Yakındaki Oyuncular</h3>
+            <div id="party-nearby"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <section id="journal-panel" class="panel journal-panel hidden">
+      <div class="panel-head">
+        <h2><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg> Günlük</h2>
+        <button class="close" data-close="journal-panel" aria-label="Kapat">×</button>
+      </div>
+      <div id="journal-tabs" class="journal-tabs">
+        <button data-jtab="explore" class="active">Keşif</button>
+        <button data-jtab="expedition">Sefer</button>
+        <button data-jtab="daily">Günlük</button>
+        <button data-jtab="mile">Kilometre</button>
+        <button data-jtab="titles">Unvanlar</button>
+      </div>
+      <div id="journal-summary" class="journal-summary"></div>
+      <div id="journal-body" class="panel-body journal-body"></div>
+    </section>
+
+    <section id="dungeon-panel" class="panel dungeon-panel hidden">
+      <div class="panel-head">
+        <h2 id="dungeon-title">Zindan</h2>
+        <button class="close" data-close="dungeon-panel" aria-label="Kapat">×</button>
+      </div>
+      <div id="dungeon-body" class="panel-body dungeon-body"></div>
+      <div class="dungeon-foot">
+        <button class="btn" id="btn-leave-dungeon">Zindandan Çık</button>
+      </div>
+    </section>
+
+    <div id="account-screen" class="screen hidden">
+      <div class="account-card">
+        <h1>PIXEL<span>REALM</span></h1>
+        <p class="sub">Hesabını oluştur, karakterini yarat, dünyaya karış.</p>
+        <div id="account-tabs" class="tabs account-tabs">
+          <button data-mode="login" class="active">Giriş Yap</button>
+          <button data-mode="register">Hesap Oluştur</button>
+        </div>
+        <h2 id="account-title">Giriş Yap</h2>
+        <form id="account-form" class="account-form" autocomplete="off">
+          <label class="account-field">Kullanıcı Adı
+            <input id="account-user" maxlength="16" placeholder="ör. kaan_34" autocomplete="username" />
+          </label>
+          <label class="account-field">Şifre
+            <input id="account-pass" type="password" maxlength="64" placeholder="••••••" autocomplete="current-password" />
+          </label>
+          <label class="account-field hidden" id="account-pass2-field">Şifre (tekrar)
+            <input id="account-pass2" type="password" maxlength="64" placeholder="••••••" autocomplete="new-password" />
+          </label>
+          <button id="account-submit" class="btn primary big" type="submit">Giriş Yap</button>
+        </form>
+        <button id="account-gm" class="gm-quick" type="button">GM hesabıyla gir (test)</button>
+        <p id="account-note" class="micro-hint"></p>
+        <p id="account-error" class="form-error hidden"></p>
+      </div>
+    </div>
+
+    <div id="create-screen" class="screen hidden">
+      <div class="create-card">
+        <h1>PIXEL<span>REALM</span></h1>
+        <p class="sub">Tarayıcıda çalışan 2D MMORPG · Sınıfını seç, dünyaya karış.</p>
+        <label class="name-field">Karakter Adı
+          <input id="create-name" maxlength="16" placeholder="Örn. Kaan" />
+        </label>
+        <div id="class-cards" class="class-cards"></div>
+        <button id="btn-start" class="btn primary big">Dünyaya Gir</button>
+        <p class="micro-hint">İlerlemen otomatik olarak tarayıcına (localStorage) kaydedilir.</p>
+        <p id="create-error" class="form-error hidden"></p>
+      </div>
+    </div>
+
+    <section id="travel-panel" class="panel travel-panel hidden">
+      <div class="panel-head">
+        <h2><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M8 21h8l-1.6-5H9.6L8 21Z"/><path d="M12 3l3.6 4.6L12 13 8.4 7.6 12 3Z"/></svg> Yol Taşları</h2>
+        <button class="close" data-close="travel-panel" aria-label="Kapat">×</button>
+      </div>
+      <div id="travel-status" class="panel-note"></div>
+      <div id="travel-body" class="panel-body travel-body"></div>
+    </section>
+
+    <section id="contracts-panel" class="panel contracts-panel hidden">
+      <div class="panel-head">
+        <h2><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6V3Z"/><path d="M14 3v5h5"/><path d="M9 12h7M9 16h5"/></svg> Sözleşmeler</h2>
+        <button class="close" data-close="contracts-panel" aria-label="Kapat">×</button>
+      </div>
+      <div id="contracts-status" class="panel-note"></div>
+      <div id="contracts-body" class="panel-body contracts-body"></div>
+      <div class="panel-foot">
+        <button class="btn primary" id="btn-claim-contracts">Hazır ödülleri al</button>
+      </div>
+    </section>
+
+    <section id="hunt-panel" class="panel hunt-panel hidden">
+      <div class="panel-head">
+        <h2>🏹 Av Günlüğü</h2>
+        <button class="close" data-close="hunt-panel" aria-label="Kapat">×</button>
+      </div>
+      <div id="hunt-summary" class="panel-note hunt-summary"></div>
+      <div id="hunt-body" class="panel-body hunt-body"></div>
+      <div class="panel-foot"><span class="micro-hint">B: av günlüğü · Slot boss'ları 8 av sonra veya çağrıyla tetiklenir.</span></div>
+    </section>
+
+    <section id="skills-panel" class="panel skills-panel hidden">
+      <div class="panel-head">
+        <h2><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6.1.8-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.4l6.1-.8L12 3Z"/></svg> Yetenekler</h2>
+        <button class="close" data-close="skills-panel" aria-label="Kapat">×</button>
+      </div>
+      <div id="skills-points" class="panel-note skills-points"></div>
+      <div id="skills-body" class="panel-body skills-body"></div>
+      <div class="panel-foot">
+        <button class="btn" id="btn-reset-skills">Yetenekleri sıfırla</button>
+      </div>
+    </section>
+
+    <section id="stats-panel" class="panel stats-panel hidden">
+      <div class="panel-head">
+        <h2><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg> Karakter Statları</h2>
+        <button class="close" data-close="stats-panel" aria-label="Kapat">×</button>
+      </div>
+      <div id="stats-body" class="panel-body stats-body"></div>
+    </section>
+
+    <section id="gm-panel" class="panel gm-panel hidden">
+      <div class="panel-head">
+        <h2><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l4 3 5-6 5 6 4-3-2 10H5L3 8Z"/><path d="M6 21h12"/></svg> GM Paneli</h2>
+        <button class="close" data-close="gm-panel" aria-label="Kapat">×</button>
+      </div>
+      <div class="gm-tabs tabs">
+        <button data-gtab="items" class="active">Eşya Ver</button>
+        <button data-gtab="cheats">Hızlı İşlemler</button>
+        <button data-gtab="characters">Karakterler</button>
+      </div>
+      <div id="gm-items" class="panel-body gm-body">
+        <div class="filters gm-filters">
+          <input id="gm-search" placeholder="Eşya ara..." autocomplete="off" />
+          <select id="gm-slot">
+            <option value="all">Tüm slotlar</option>
+            <option value="weapon">Silah</option>
+            <option value="armor">Zırh</option>
+            <option value="helm">Kask</option>
+            <option value="gloves">Eldiven</option>
+            <option value="boots">Bot</option>
+            <option value="belt">Kemer</option>
+            <option value="ring">Yüzük</option>
+            <option value="amulet">Kolye</option>
+          </select>
+          <select id="gm-rarity">
+            <option value="common">Sıradan</option>
+            <option value="uncommon">Sıradışı</option>
+            <option value="rare">Nadir</option>
+            <option value="epic">Destansı</option>
+            <option value="legendary" selected>Efsanevi</option>
+          </select>
+          <input id="gm-level" type="number" min="1" max="60" value="60" title="Eşya seviyesi" />
+        </div>
+        <div id="gm-item-list" class="gm-item-list"></div>
+      </div>
+      <div id="gm-cheats" class="panel-body gm-body hidden">
+        <div id="gm-cheats-body"></div>
+      </div>
+      <div id="gm-characters" class="panel-body gm-body hidden">
+        <div id="gm-characters-body"></div>
+      </div>
+    </section>
+
+    <section id="debug-panel" class="debug-panel hidden" aria-label="Geliştirici paneli">
+      <div class="dbg-head">
+        <span class="dbg-badge">DEV</span>
+        <span id="dbg-fps" class="dbg-fps">FPS —</span>
+        <button class="close" id="dbg-close" aria-label="Kapat">×</button>
+      </div>
+      <div id="dbg-body" class="dbg-body"></div>
+      <div class="dbg-seed">
+        <label for="dbg-seed">Tohum</label>
+        <input id="dbg-seed" type="text" inputmode="numeric" placeholder="1234" />
+        <button id="dbg-reseed" class="dbg-btn" type="button">Uygula</button>
+      </div>
+      <p class="dbg-hint">F3: paneli kapat · aynı tohum aynı zarları verir</p>
+    </section>
+
+    <div id="collection-modal" class="modal hidden">
+      <div class="modal-card collection-card">
+        <div class="modal-head">
+          <h2>İlerleme</h2>
+          <div class="tabs" id="collection-tabs">
+            <button data-ctab="codex" class="active">Kodeks</button>
+            <button data-ctab="weekly">Haftalık</button>
+            <button data-ctab="bless">Kutsama</button>
+            <button data-ctab="mastery">Ustalık</button>
+          </div>
+          <button class="close" data-close="collection-modal" aria-label="Kapat">×</button>
+        </div>
+        <div class="modal-body">
+          <div id="collection-body" class="mtab"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="settings-modal" class="modal hidden">
+      <div class="modal-card settings-card">
+        <div class="modal-head">
+          <h2>Ayarlar</h2>
+          <button class="close" data-close="settings-modal" aria-label="Kapat">×</button>
+        </div>
+        <div class="modal-body">
+          <div id="settings-body" class="mtab settings-body"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="help-modal" class="modal hidden">
+      <div class="modal-card help-card">
+        <div class="modal-head">
+          <h2>Kontroller ve Kısayollar</h2>
+          <button class="close" data-close="help-modal" aria-label="Kapat">×</button>
+        </div>
+        <div class="modal-body help-body">
+          <section class="help-block">
+            <h3>Hareket ve Savaş</h3>
+            <div class="help-row"><kbd>W A S D</kbd><span>Hareket · oklar da çalışır</span></div>
+            <div class="help-row"><kbd>Shift</kbd><span>Atılma — kısa süreli sıyrılma</span></div>
+            <div class="help-row"><kbd>Tık / Tab / Space</kbd><span>Hedef seç ve saldır</span></div>
+            <div class="help-row"><kbd>1 – 9</kbd><span>Kuşanılan yetenekler · yuvaları HUD'da sürükle veya sağ tıkla boşalt</span></div>
+            <div class="help-row"><kbd>R</kbd><span>İksir iç</span></div>
+          </section>
+          <section class="help-block">
+            <h3>Dünya</h3>
+            <div class="help-row"><kbd>E</kbd><span>Etkileşim · keşif · kapı · NPC</span></div>
+            <div class="help-row"><kbd>Sağ tık</kbd><span>Oyuncu menüsü · özel mesaj, grup daveti, takas</span></div>
+            <div class="help-row"><kbd>M</kbd><span>Dünya haritası · bölgeler, av alanları, keşif izleri</span></div>
+            <div class="help-row"><kbd>T</kbd><span>Yol taşları arasında seyahat</span></div>
+            <div class="help-row"><kbd>C</kbd><span>Sözleşmeler</span></div>
+            <div class="help-row"><kbd>F</kbd><span>Demirci · yükseltme, efsun, eritme, taş yuvaları</span></div>
+            <div class="help-row"><kbd>Z</kbd><span>Zindan</span></div>
+            <div class="help-row"><kbd>Dünya Bossu</kbd><span>Her saatin :00 ve :30'unda kasaba güneyi — 15 dk, canlı hasar tablosu ve hasar sırasına göre ödüller</span></div>
+          </section>
+          <section class="help-block">
+            <h3>Karakter ve Paneller</h3>
+            <div class="help-row"><kbd>J</kbd><span>Günlük · keşif, sefer, günlük hedefler, unvanlar</span></div>
+            <div class="help-row"><kbd>I</kbd><span>Envanter ve kuşanılan eşyalar</span></div>
+            <div class="help-row"><kbd>P</kbd><span>Pazar yeri</span></div>
+            <div class="help-row"><kbd>G · L</kbd><span>Grup · Klan</span></div>
+            <div class="help-row"><kbd>K · V</kbd><span>Yetenekler · karakter statları</span></div>
+            <div class="help-row"><kbd>B</kbd><span>Av günlüğü · slot boss koleksiyonu ve çağrı</span></div>
+            <div class="help-row"><kbd>Menü → İlerleme</kbd><span>Kodeks, haftalık hedefler, kutsamalar ve ustalık tek panelde</span></div>
+            <div class="help-row"><kbd>Esc</kbd><span>Açık paneli kapat</span></div>
+          </section>
+          <section class="help-block">
+            <h3>Savaş okuma</h3>
+            <div class="help-row"><kbd>Cast bar</kbd><span>Turuncu çubuk dolarken vur: hasar kesilir, boss kısa süre sersemler.</span></div>
+            <div class="help-row"><kbd>Zayıf nokta</kbd><span>Boss faz değiştirince (can %66 / %33) sırt çekirdeği 6 sn açar: arkadan vuruş ×1,5 hasar.</span></div>
+            <div class="help-row"><kbd>Dünya bossu</kbd><span>%25'te öfkelenir (gelen hasar yarıya iner); aynı anda çekirdek açılır ve kesme penceresi durur.</span></div>
+          </section>
+          <section class="help-block">
+            <h3>Sohbet komutları</h3>
+            <div class="help-row"><kbd>/kim</kbd><span>Çevrimiçi oyuncular ve yakındaki yoldaşlar</span></div>
+            <div class="help-row"><kbd>/zaman</kbd><span>Oyun saati ve bölge adı</span></div>
+            <div class="help-row"><kbd>/zar [yüz]</kbd><span>Zar at · varsayılan 100</span></div>
+            <div class="help-row"><kbd>/konum</kbd><span>Koordinat ve sahne</span></div>
+          </section>
+          <p class="micro-hint help-note">İpucu: Bölgeye girdiğinde Günlük → Sefer sekmesindeki zinciri takip et. Sıradaki hedef dünyada elmas işaretiyle görünür.</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="worldmap-modal" class="modal hidden">
+      <div class="modal-card worldmap-card">
+        <div class="worldmap-head">
+          <div>
+            <span class="wm-kicker">KEŞİF HARİTASI</span>
+            <h2 id="worldmap-title">Fısıldayan Orman · Dünya Haritası</h2>
+            <p id="worldmap-subtitle">Bölgeler, av alanları ve keşif izleri</p>
+          </div>
+          <button class="close" data-close="worldmap-modal" aria-label="Kapat">×</button>
+        </div>
+        <div class="worldmap-layout">
+          <div class="worldmap-frame">
+            <canvas id="worldmap-canvas" width="1960" height="1200" aria-label="Dünya haritası"></canvas>
+            <div class="worldmap-hint">M veya Esc ile kapat · Harita gezdikçe açılır</div>
+          </div>
+          <aside id="worldmap-side" class="worldmap-side"></aside>
+        </div>
+      </div>
+    </div>
+
+    <div id="shop-modal" class="modal hidden">
+      <div class="modal-card shop-card">
+        <div class="shop-head">
+          <div class="shop-head-main">
+            <span id="shop-badge" class="shop-badge">🛡</span>
+            <div>
+              <h2 id="shop-title">Zırh Ustası</h2>
+              <p id="shop-subtitle" class="shop-kicker"></p>
+            </div>
+          </div>
+          <div class="shop-head-right">
+            <div id="shop-gold" class="shop-wallet"></div>
+            <button class="close" data-close="shop-modal" aria-label="Kapat">×</button>
+          </div>
+        </div>
+        <div id="shop-body" class="shop-body"></div>
+      </div>
+    </div>
+
+    <div id="player-menu" class="player-menu hidden" role="menu" aria-label="Oyuncu menüsü"></div>
+
+    <div id="dm-modal" class="modal hidden">
+      <div class="modal-card dm-card">
+        <div class="modal-head dm-head">
+          <div class="dm-ident">
+            <span id="dm-icon" class="dm-icon"></span>
+            <div>
+              <h2 id="dm-name">Özel Mesaj</h2>
+              <p id="dm-meta" class="micro-hint"></p>
+            </div>
+          </div>
+          <button class="close" data-close="dm-modal" aria-label="Kapat">×</button>
+        </div>
+        <div id="dm-log" class="dm-log"></div>
+        <form id="dm-form" class="dm-form">
+          <input id="dm-input" maxlength="180" placeholder="Mesaj yaz…" autocomplete="off" />
+          <button class="btn primary" type="submit">Gönder</button>
+        </form>
+      </div>
+    </div>
+
+    <div id="trade-modal" class="modal hidden">
+      <div class="modal-card trade-card">
+        <div class="modal-head trade-head">
+          <div class="trade-ident">
+            <span class="ti-arrows">⇄</span>
+            <div>
+              <h2>Takas · <span id="trade-who">Oyuncu</span></h2>
+              <p id="trade-meta" class="micro-hint"></p>
+            </div>
+          </div>
+          <button class="close" data-close="trade-modal" aria-label="Kapat">×</button>
+        </div>
+        <div class="trade-duel">
+          <section class="trade-side">
+            <header class="trade-side-head">
+              <h3>Senin Teklifin</h3>
+              <span id="trade-mine-lock" class="trade-lock">Açık</span>
+            </header>
+            <span id="trade-mine-count" class="trade-count"></span>
+            <div id="trade-mine-offer" class="trade-offer-grid"></div>
+            <label class="trade-gold-field">Altın teklifi
+              <span class="tg-row">
+                <input id="trade-mine-gold" type="number" min="0" step="10" value="0" />
+                <button id="trade-gold-all" type="button" class="btn small ghost">Hepsi</button>
+              </span>
+            </label>
+            <h4>Çantan</h4>
+            <div id="trade-bag" class="bag-grid trade-grid"></div>
+          </section>
+          <div class="trade-versus">
+            <div class="tv-line"></div>
+            <span class="tv-arrow">⇄</span>
+            <div id="trade-countdown" class="trade-countdown hidden">3</div>
+            <div class="tv-line"></div>
+          </div>
+          <section class="trade-side">
+            <header class="trade-side-head">
+              <h3>Karşı Teklif</h3>
+              <span id="trade-their-lock" class="trade-lock">Açık</span>
+            </header>
+            <span id="trade-their-count" class="trade-count"></span>
+            <p id="trade-their-warn" class="trade-level-warn hidden"></p>
+            <div id="trade-their-offer" class="trade-offer-grid"></div>
+            <div class="trade-gold-field read">Karşı altın teklifi
+              <b id="trade-their-gold">0</b>
+            </div>
+            <h4>Karşı Çanta</h4>
+            <div id="trade-stock" class="bag-grid trade-grid"></div>
+          </section>
+        </div>
+        <div class="trade-foot">
+          <span id="trade-status" class="trade-status"></span>
+          <div class="trade-actions">
+            <button id="trade-cancel" class="btn" type="button">İptal</button>
+            <button id="trade-confirm" class="btn primary" type="button">Tamam</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <section id="clan-panel" class="panel clan-panel hidden">
+      <div class="panel-head">
+        <h2><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8-7 10-4-2-7-5.4-7-10V6l7-3Z"/><path d="M9 12l2.2 2.2L15.4 10"/></svg> Klan</h2>
+        <button class="close" data-close="clan-panel" aria-label="Kapat">×</button>
+      </div>
+      <div id="clan-body" class="panel-body clan-body"></div>
+    </section>
+
+    <section id="friends-panel" class="panel friends-panel hidden">
+      <div class="panel-head">
+        <h2><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="8" r="3"/><path d="M2.8 19a5.7 5.7 0 0 1 11.4 0"/><path d="M16 5.2a3 3 0 0 1 0 5.6M21.2 19a5.2 5.2 0 0 0-3.4-4.6"/></svg> Arkadaşlar</h2>
+        <button class="close" data-close="friends-panel" aria-label="Kapat">×</button>
+      </div>
+      <form id="friends-form" class="friends-add" autocomplete="off">
+        <input id="friends-input" name="friend" maxlength="16" placeholder="Hesap adı (ör. ayla)" aria-label="Arkadaşın hesap adı" />
+        <button class="btn small primary" type="submit">Ekle</button>
+      </form>
+      <p id="friends-note" class="friends-note"></p>
+      <div id="friends-body" class="panel-body friends-body"></div>
+    </section>
+
+    <div id="respawn-overlay" class="respawn hidden">
+      <div class="respawn-card">
+        <h2 id="respawn-title">Yenildin</h2>
+        <p id="respawn-desc">Kasabadaki dinlenme alanında gözlerini açıyorsun.</p>
+        <ul id="respawn-list" class="respawn-list"></ul>
+        <div class="bar hp"><div id="respawn-fill" class="fill"></div></div>
+        <span id="respawn-text" class="muted">3</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="tooltip" class="tooltip hidden"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
